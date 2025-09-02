@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Living vs Life Annuity Calculator</title>
+<style>
+    /* life / living accent tints */
+    .life-accent{ border-left:4px solid #1f3b82; background: #eef2ff; }
+    .living-accent{ border-left:4px solid #10bcd6; background:#ecfeff; }
+    .explain{font-size:13px;color:#374151;background:#f3f4f6;border:1px dashed #d1d5db;border-radius:8px;padding:10px; margin-top:10px}
+
+    :root{
+      --navy:#12284e; --navy-700:#0e2142; --blue:#1f3b82; --teal:#10bcd6;
+      --bg:#f5f7fb; --card:#ffffff; --muted:#6b7280; --border:#e6e8ef;
+      --good:#0f6b26; --good-bg:#c6f0cc; --warn:#b42318; --warn-bg:#fdecea;
+      --amb:#8a6100; --amb-bg:#ffe8b3;
+      --good-box-bg:#e8f5e9; --good-box-text:#1c7f33; --good-box-border:#c8e6c9;
+      --amb-box-bg:#fff7e0; --amb-box-text:#8a6100; --amb-box-border:#ffe0a6;
+      --warn-box-bg:#fdecea; --warn-box-text:#b42318; --warn-box-border:#f5c6c6;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;background:var(--bg);color:#111827;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+    .wrap{max-width:1200px;margin:28px auto;padding:0 16px}
+    .panel{background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 1px 1px rgba(0,0,0,.03)}
+    .panel-head{background:var(--navy);color:#fff;border-radius:12px 12px 0 0;padding:12px 16px;font-weight:600;letter-spacing:.3px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    .panel-body{padding:16px}
+    .grid{display:grid;gap:12px}
+    @media(min-width:980px){.grid{grid-template-columns:1fr 1fr}}
+    label{display:block;font-size:12px;color:#6b7280;margin-bottom:6px}
+    .field{position:relative}
+    .unit{position:absolute;right:10px;top:35px;color:#6b7280;font-size:12px}
+    input[type="number"],input[type="text"],select{width:100%;padding:12px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:14px}
+    input.invalid{ border:2px solid #b42318; background: var(--warn-bg); }
+    .input-affix{display:flex;align-items:center;gap:6px}
+    .input-affix .prefix{color:#6b7280;font-size:14px;flex:0 0 auto}
+    .input-affix input{flex:1 1 auto}
+
+    .helper{font-size:12px;color:#6b7280;margin-top:6px}
+    .note{font-size:12px;color:#374151;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:8px;padding:10px}
+
+    .kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .tile{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px;min-height:70px;transition:background .2s,color .2s,border-color .2s}
+    .tile .t{font-size:12px;color:#6b7280} .tile .v{font-weight:600}
+    .tile.good-box{ background:var(--good-box-bg); color:var(--good-box-text); border-color:var(--good-box-border); }
+    .tile.amb-box{ background:var(--amb-box-bg); color:var(--amb-box-text); border-color:var(--amb-box-border); }
+    .tile.warn-box{ background:var(--warn-box-bg); color:var(--warn-box-text); border-color:var(--warn-box-border); }
+
+    .pill{display:inline-block;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;min-width:160px;text-align:center;line-height:1;-webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    .pill.good{ background:var(--good-bg); color:var(--good); border:2px solid var(--good); }
+    .pill.amb{ background:var(--amb-bg); color:var(--amb); border:2px solid var(--amb); }
+    .pill.warn{ background:var(--warn-bg); color:#b42318; border:2px solid #b42318; }
+
+    .legend{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;color:#6b7280;font-size:12px}
+    .chart-wrap{ width:100%; height:320px; }
+    .chart-wrap.tall{ height:360px; }
+    .chart-wrap canvas{ width:100% !important; height:100% !important; display:block; }
+
+    table{width:100%;border-collapse:collapse;border:1px solid var(--border)}
+    thead{background:var(--navy);color:#fff}
+    th, td{padding:10px 12px;border-bottom:1px solid var(--border);font-size:13px}
+    th{text-align:left;font-weight:600}
+    tbody tr:nth-child(even){background:#f9fafb}
+
+    .stack{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .toggle{display:flex;align-items:center;gap:8px}
+    .toggle input[type="checkbox"]{ transform: scale(1.2); }
+
+    @media print {
+      @page { size: A4; margin: 10mm; }
+      .wrap{max-width:100%;margin:0;padding:0}
+      .panel-head{padding:10px 12px}
+      .panel-body{padding:12px}
+      .grid{grid-template-columns:1fr 1fr !important; gap:10px}
+      .kpis{grid-template-columns:1fr 1fr; gap:10px}
+      .tile{padding:10px;min-height:auto}
+      input, select{padding:8px 8px;font-size:12px}
+      label{font-size:11px}
+      .chart-wrap{height:380px}
+      .panel{ break-inside: avoid; }
+      .keep-together{ break-inside: avoid; page-break-inside: avoid; }
+      .no-print { display:none !important; }
+      *{ -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  
+    .hide-old{ display:none !important; }
+    
+    .life-head{ background:#1f3b82; color:#fff; }
+    .living-head{ background:#10bcd6; color:#fff; }
+    
+    .legend-life{ background:#1f3b82; color:#fff; padding:2px 6px; border-radius:4px; font-size:12px; }
+    .legend-living{ background:#10bcd6; color:#fff; padding:2px 6px; border-radius:4px; font-size:12px; }
+    .summary-life{ background:#eef2ff; border-left:4px solid #1f3b82; }
+    .summary-living{ background:#ecfeff; border-left:4px solid #10bcd6; }
+    
+    .guarantee{ background:#fff7e0 !important; } /* light amber for guarantee period rows */
+    .summary-report{ border:1px solid #e5e7eb; border-radius:10px; padding:12px; background:#fafafa; }
+    .summary-report h4{ margin:0 0 8px 0; font-size:16px; color:#111827; }
+    .summary-report p{ margin:6px 0; font-size:14px; color:#374151; }
+    .footer-disclaimer{ position:fixed; left:0; right:0; bottom:0; background:#f9fafb; border-top:1px solid #e5e7eb; padding:8px 12px; font-size:12px; color:#6b7280; }
+    @media print{
+      .footer-disclaimer{ position:fixed; bottom:0; }
+    }
+    </style>
+<script defer="" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+/* Highlight rows when living annuity value falls to <= R125,000 */
+.commutation-threshold {
+  background-color: #ffe5e5 !important;
+  color: #b00020 !important;
+}
+.commutation-note {
+  border-left: 4px solid #b00020;
+  padding: 8px 12px;
+  margin: 8px 0;
+  font-size: 0.95rem;
+  background: #fff7f7;
+}
+</style>
+<script>
+// Force the inflation/real-terms toggle to be UNCHECKED on initial load.
+(function(){
+  function untickRealToggle(){
+    // Find by id/name/label text
+    const candidates = Array.from(document.querySelectorAll('input[type="checkbox"]'));
+    const target = candidates.find(el => {
+      const idn = (el.id||'').toLowerCase();
+      const namen = (el.name||'').toLowerCase();
+      const lbl = el.closest('label');
+      const lblt = (lbl ? lbl.textContent : '').toLowerCase();
+      return idn.includes('real') || idn.includes('inflation') || namen.includes('inflation') || /inflation|real|today/.test(lblt);
+    });
+    if (target){
+      // Force default state off
+      target.checked = false;
+      // Fire change so dependent UI updates
+      const evt = new Event('change', { bubbles: true });
+      target.dispatchEvent(evt);
+    }
+  }
+  // Run after DOM is ready
+  document.addEventListener('DOMContentLoaded', untickRealToggle);
+  // Also run after window load (in case other scripts re-check on DOMContentLoaded)
+  window.addEventListener('load', function(){
+    setTimeout(untickRealToggle, 0);
+  });
+})();
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  var cb = document.getElementById('inflOn');
+  if (cb) { cb.checked = false; cb.dispatchEvent(new Event('change', {bubbles:true})); }
+});
+</script></head>
+<body>
+<div class="wrap">
+<!-- HEADER / ACTIONS -->
+<section class="panel">
+<div class="panel-head">
+<span>Living vs Life Annuity Calculator</span>
+<div class="stack no-print">
+<button class="btn" id="dlPdf" style="font-size:12px;padding:6px 10px;border-radius:6px;border:1px solid #2a3b60;background:#1f3b82;color:#fff;cursor:pointer">Download PDF</button>
+</div>
+</div>
+<div class="panel-body">
+<div class="grid">
+<!-- Shared -->
+<div class="field">
+<label>Living annuity lump sum amount (retirement capital / purchase price)</label>
+<div class="input-affix">
+<span class="prefix">R</span>
+<input id="lump" min="0" step="1000" type="number" value="5000000"/>
+</div>
+</div>
+<div class="field">
+<label>Payment frequency</label>
+<select id="frequency">
+<option selected="" value="12">Monthly</option>
+<option value="4">Quarterly</option>
+<option value="2">Bi-annual</option>
+<option value="1">Annual</option>
+</select>
+</div>
+<div class="field">
+<label>Current age</label>
+<input id="currentAge" max="100" min="40" step="1" type="number" value="65"/>
+<span class="unit">years</span>
+</div>
+<div class="field">
+<label>Projection horizon</label>
+<input id="horizon" max="60" min="5" step="1" type="number" value="35"/>
+<span class="unit">years</span>
+</div>
+<!-- Inflation toggle -->
+<div class="field">
+<label>Inflation assumption</label>
+<div class="input-affix">
+<input id="infl" step="0.1" type="number" value="4"/>
+<span class="prefix">% p.a.</span>
+</div>
+<div class="toggle" style="margin-top:8px">
+<input id="inflOn" type="checkbox"/>
+<label for="inflOn" style="margin:0;color:#374151">Show figures in <strong>real (inflation-adjusted)</strong> terms</label>
+</div>
+<div class="helper">If ticked, incomes and totals are discounted by inflation to today's rands.</div>
+</div>
+<!-- LIFE ANNUITY BLOCK -->
+<div class="field">
+<label>Life annuity — initial monthly income (from insurer quote)</label>
+<div class="input-affix">
+<span class="prefix">R</span>
+<input id="lifeMonthly" min="0" step="100" type="number" value="30000"/>
+</div>
+<div class="helper">Enter the <em>quoted</em> monthly income. We’ll scale for your selected payment frequency.</div>
+</div>
+<div class="field">
+<label>Life annuity — escalation (fixed)</label>
+<input id="lifeEsc" min="0" step="0.1" type="number" value="4"/>
+<span class="unit">% p.a.</span>
+<div class="helper">Set to 0% for a level annuity. For CPI-linked, approximate expected CPI.</div>
+</div>
+<div class="field">
+<label>Life annuity — guaranteed period</label>
+<input id="lifeGuarantee" max="40" min="0" step="1" type="number" value="20"/>
+<span class="unit">years</span>
+</div>
+<!-- LIVING ANNUITY BLOCK -->
+<div class="field">
+<label>Living annuity — drawdown rate</label>
+<input id="livingDraw" max="17.5" min="2.5" step="0.1" type="number" value="5"/>
+<span class="unit">%</span>
+<div class="helper">Within regulated range 2.5%–17.5% p.a.; applied to each year’s opening balance.</div>
+</div>
+<div class="field">
+<label>Living annuity — annual return (net of fees)</label>
+<input id="livingReturn" step="0.1" type="number" value="8"/>
+<span class="unit">% p.a.</span>
+<div class="helper">Nominal annual return; simulated with monthly compounding.</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SUMMARY RESULTS -->
+<section class="panel" style="margin-top:18px">
+<div class="panel-head">
+<span>SUMMARY RESULTS</span>
+<span class="pill amb" id="modePill">Nominal</span>
+</div>
+<div class="panel-body" id="results">
+<!-- SPLIT SUMMARY (Life vs Living) -->
+<div class="grid" id="splitSummary" style="margin-bottom:10px">
+<div class="panel life-accent summary-life" style="border-radius:10px">
+<div class="panel-body" style="padding:12px">
+<div class="t" style="font-size:12px;color:#6b7280;margin-bottom:6px">Life annuity</div>
+<div class="tile life-accent" style="margin-bottom:8px">
+<div class="t">Initial income (per payment)</div>
+<div class="v" id="lifeInitPerPay_split">—</div>
+</div>
+<div class="tile life-accent" style="margin-bottom:8px">
+<div class="t">Total guaranteed payout</div>
+<div class="v" id="lifeTotalGuaranteed_split">—</div>
+<div class="t" id="guarNote_split">—</div>
+</div>
+<div class="tile life-accent">
+<div class="t">Total payout over projection</div>
+<div class="v" id="lifeTotalProjection_split">—</div>
+</div>
+</div>
+</div>
+<div class="panel living-accent summary-living" style="border-radius:10px">
+<div class="panel-body" style="padding:12px">
+<div class="t" style="font-size:12px;color:#6b7280;margin-bottom:6px">Living annuity</div>
+<div class="tile living-accent" style="margin-bottom:8px">
+<div class="t">Initial income (per payment)</div>
+<div class="v" id="livingInitPerPay_split">—</div>
+</div>
+<div class="tile living-accent" style="margin-bottom:8px">
+<div class="t">Capital lasts</div>
+<div class="v" id="capitalLasts_split">—</div>
+<div class="t" id="capitalNote_split">—</div>
+</div>
+<div class="tile living-accent" style="margin-bottom:8px">
+<div class="t">Net margin (return − drawdown)</div>
+<div class="v" id="netMargin_split">—</div>
+<div class="t" id="sustainMsg_split">—</div>
+</div>
+<div class="tile living-accent">
+<div class="t">Total payout over projection</div>
+<div class="v" id="livingTotalProjection_split">—</div>
+</div>
+</div>
+</div>
+</div>
+<div class="tile" id="betterTile_split" style="margin-bottom:10px">
+<div class="t">Which pays more (cumulative)?</div>
+<div class="v" id="whichBetter_split">—</div>
+<div class="t">Over selected horizon</div>
+</div>
+<div id="err" style="display:none;background:#fdecea;border:1px solid #f5c6c6;color:#b42318;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13px"></div>
+<div class="kpis">
+<div class="tile life-accent">
+<div class="t">Initial income — Life annuity (annual)</div>
+<div class="v" id="lifeInitAnnual">—</div>
+<div class="t">Per payment: <span id="lifeInitPerPay">—</span></div>
+</div>
+<div class="tile living-accent">
+<div class="t">Initial income — Living annuity (annual)</div>
+<div class="v" id="livingInitAnnual">—</div>
+<div class="t">Per payment: <span id="livingInitPerPay">—</span></div>
+</div>
+</div>
+<div class="kpis" style="margin-top:10px">
+<div class="tile life-accent">
+<div class="t">Life annuity — total guaranteed payout</div>
+<div class="v" id="lifeTotalGuaranteed">—</div>
+<div class="t" id="guarNote">—</div>
+</div>
+<div class="tile life-accent">
+<div class="t">Total payout over projection — Life annuity</div>
+<div class="v" id="lifeTotalProjection">—</div>
+<div class="t" id="lifeProjNote">—</div>
+</div>
+</div>
+<div class="kpis">
+<div class="tile living-accent">
+<div class="t">Total payout over projection — Living annuity</div>
+<div class="v" id="livingTotalProjection">—</div>
+<div class="t" id="livingProjNote">—</div>
+</div>
+<div class="tile" id="netMarginTile">
+<div class="t">Living annuity — Net margin (return − drawdown)</div>
+<div class="v" id="netMargin">—</div>
+<div class="t" id="sustainMsg">Positive margin supports sustainability</div>
+</div>
+</div>
+<div class="kpis" style="margin-top:10px">
+<div class="tile living-accent">
+<div class="t">Living annuity — capital lasts</div>
+<div class="v" id="capitalLasts">—</div>
+<div class="t" id="capitalNote"></div>
+</div>
+<div class="tile" id="betterTile">
+<div class="t">Which pays more (cumulative)?</div>
+<div class="v" id="whichBetter">—</div>
+<div class="t">Over selected horizon</div>
+</div>
+</div>
+<div class="kpis" style="margin-top:10px">
+<div class="tile life-accent" id="crossoverTile">
+<div class="t">Cross-over life expectancy</div>
+<div class="v" id="crossoverPoint">—</div>
+<div class="t" id="crossoverNote">Break-even point including guarantees vs residual capital</div>
+</div>
+<div class="tile">
+<div class="t">Rule of thumb</div>
+<div class="v" id="ruleOfThumb">—</div>
+<div class="t">Shorter life expectancy → Living; Longer → Life annuity</div>
+</div>
+</div>
+<div class="note" style="margin-top:12px">
+<strong>Important:</strong> This illustration compares a <em>quoted</em> life annuity income stream (with optional fixed escalation and a guaranteed period) to a living annuity using a selected drawdown and investment return. All figures are gross of tax and fees. Returns are assumed constant (no volatility), with monthly compounding on the living annuity. If “real terms” is selected, incomes are discounted by the inflation assumption to show today’s rands.
+        </div>
+</div>
+</section>
+<!-- CHARTS -->
+<section class="panel" style="margin-top:18px">
+<div class="panel-head"><span>Income Over Time</span></div>
+<div class="panel-body keep-together">
+<div class="chart-wrap tall">
+<canvas id="incomeChart"></canvas>
+</div>
+<div class="legend" id="legend"></div>
+</div>
+</section>
+<!-- YEARLY TABLE -->
+<section class="panel" style="margin-top:18px">
+<div class="panel-head"><span>YEARLY ANNUITY FIGURES</span></div>
+<div class="panel-body">
+<div style="overflow:auto">
+<div class="commutation-note">A once-off full commutation is optionally available if the living annuity value falls to ≤ R125,000.</div><table id="yearTable">
+<thead>
+<tr>
+<th>Year</th>
+<th>Age</th>
+<th class="life-head">Life annuity — per payment</th>
+<th class="living-head">Living annuity — per payment</th>
+<th class="living-head">Living annuity — beginning balance</th>
+<th class="living-head">Living annuity — interest</th>
+<th class="living-head">Living annuity — ending balance</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</section>
+</div>
+<script>
+    // Helpers
+    const fmtCur = (n)=>{ 
+      try{ return new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',minimumFractionDigits:2,maximumFractionDigits:2}).format(isFinite(n)?n:0); }
+      catch(e){ const v = isFinite(n)?n:0; return 'R ' + (Math.round(v*100)/100).toFixed(2); } 
+    };
+    const el = (id)=> document.getElementById(id);
+
+    let incomeChart = null;
+
+    function parseNum(val){
+      if (val === undefined || val === null) return 0;
+      let s = String(val).trim();
+      s = s.replace(/\\s/g, '');
+      if (s.includes(',') && s.includes('.')) s = s.replace(/,/g, '');
+      else if (s.includes(',') && !s.includes('.')) s = s.replace(/,/g, '.');
+      const num = parseFloat(s);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    function validateDrawdown(){
+      const dd = el('livingDraw');
+      const v = parseNum(dd.value);
+      const ok = v >= 2.5 && v <= 17.5;
+      const errBox = el('err');
+      if (!ok){
+        dd.classList.add('invalid');
+        errBox.style.display='block';
+        errBox.textContent = 'Living annuity drawdown must be between 2.5% and 17.5% per annum.';
+        return false;
+      } else {
+        dd.classList.remove('invalid');
+        if (errBox.textContent.startsWith('Living annuity drawdown')){
+          errBox.style.display='none';
+          errBox.textContent='';
+        }
+        return true;
+      }
+    }
+
+    // Living annuity simulation (yearly drawdown based on opening balance, monthly compounding)
+    function simulateLiving(initialCapital, annualReturnPct, annualDrawdownPct, freq, years, startAge){
+      const mRate = Math.pow(1 + (annualReturnPct/100), 1/12) - 1;
+      const interval = 12 / freq; // months between payments
+      let bal = initialCapital;
+      const rows = [];
+      let monthsToZero = null;
+      for (let y = 1; y <= years; y++){
+        if (bal <= 0) break;
+        const yearStart = bal;
+        const targetAnnualIncome = yearStart * (annualDrawdownPct/100);
+        const perPay = targetAnnualIncome / freq;
+        let interestY = 0, withdrawalsY = 0;
+        for (let m=1; m<=12; m++){
+          const before = bal;
+          bal *= (1 + mRate);
+          interestY += (bal - before);
+          const globalMonth = (y-1)*12 + m;
+          const isPayMonth = (freq === 12) ? true : (globalMonth % interval === 0);
+          if (isPayMonth && bal > 0){
+            const pay = Math.min(perPay, bal);
+            bal -= pay;
+            withdrawalsY += pay;
+          }
+          if (bal <= 0 && monthsToZero === null){
+            monthsToZero = globalMonth;
+            bal = 0;
+          }
+        }
+        rows.push({
+          year: y,
+          age: startAge + (y-1),
+          begin: yearStart,
+          interest: Math.max(interestY, 0),
+          withdrawals: withdrawalsY,
+          withdrawalsPerPay: targetAnnualIncome / freq,
+          end: bal
+        });
+      }
+      return {rows, monthsToZero};
+    }
+
+    function buildLifeIncomes(monthlyInit, escPct, freq, years){
+      const annualY1 = monthlyInit * 12;
+      const perPayY1 = annualY1 / freq;
+      const rows = [];
+      for (let y=1; y<=years; y++){
+        const annual = annualY1 * Math.pow(1 + (escPct/100), y-1);
+        rows.push({
+          year:y,
+          annual: annual,
+          perPay: annual / freq
+        });
+      }
+      return {rows, annualY1, perPayY1};
+    }
+
+    function applyInflation(series, inflPct){
+      // Discount series by (1+infl)^(t-1)
+      const r = [];
+      for (let i=0; i<series.length; i++){
+        const real = series[i] / Math.pow(1 + inflPct/100, i);
+        r.push(real);
+      }
+      return r;
+    }
+
+    
+    function crossoverYear(lifeAnnuals, livingRows, guaranteeYears, horizon){
+      const lifeCum = [0];
+      for (let i=0;i<lifeAnnuals.length;i++){ lifeCum.push(lifeCum[i] + lifeAnnuals[i]); }
+      const g = Math.min(guaranteeYears, lifeAnnuals.length);
+      const lifeGuarCum = lifeCum[g];
+
+      const livingCum = [0];
+      for (let i=0;i<livingRows.length;i++){ livingCum.push(livingCum[i] + (livingRows[i]?.withdrawals || 0)); }
+
+      let cross = null;
+      for (let k=1; k<=horizon && k<=lifeAnnuals.length && k<=livingRows.length; k++){
+        const lifeVal = (k < g) ? lifeGuarCum : lifeCum[k];
+        const livingVal = livingCum[k] + (livingRows[k-1]?.end || 0);
+        if (lifeVal >= livingVal){ cross = k; break; }
+      }
+      return cross;
+    }
+
+    function calc(){
+      try{
+        if (!validateDrawdown()) return;
+
+        const lump = Math.max(parseNum(el('lump').value), 0);
+        const freq = parseInt(el('frequency').value,10) || 12;
+        const age = Math.max(parseNum(el('currentAge').value), 0);
+        const years = Math.max(parseInt(el('horizon').value,10)||45,1);
+
+        const inflPct = parseNum(el('infl').value);
+        const inflOn = el('inflOn').checked;
+
+        // Life annuity inputs
+        const lifeMonthly = Math.max(parseNum(el('lifeMonthly').value), 0);
+        const lifeEsc = Math.max(parseNum(el('lifeEsc').value), 0);
+        const lifeGuarantee = Math.max(parseInt(el('lifeGuarantee').value,10)||0, 0);
+
+        // Living annuity inputs
+        const draw = parseNum(el('livingDraw').value);
+        const ret = parseNum(el('livingReturn').value);
+
+        // Build life annuity stream
+        const life = buildLifeIncomes(lifeMonthly, lifeEsc, freq, years);
+        const lifeAnnualsNom = life.rows.map(r => r.annual);
+        const lifePerPayNom = life.rows.map(r => r.perPay);
+
+        // Living annuity simulation
+        const living = simulateLiving(lump, ret, draw, freq, years, age);
+        const livingAnnualsNom = living.rows.map(r => r.withdrawals);
+        const livingPerPayNom = living.rows.map(r => r.withdrawalsPerPay);
+
+        // Inflation adjustment
+        const useReal = inflOn === true;
+        const lifeAnnuals = useReal ? applyInflation(lifeAnnualsNom, inflPct) : lifeAnnualsNom;
+        const livingAnnuals = useReal ? applyInflation(livingAnnualsNom, inflPct) : livingAnnualsNom;
+
+        // Summary: initial incomes
+        const lifeInitAnnual = lifeAnnuals[0] || 0;
+        const lifeInitPerPay = (lifePerPayNom[0] || 0) / (useReal ? Math.pow(1 + inflPct/100, 0) : 1);
+        const livingInitAnnual = livingAnnuals[0] || 0;
+        const livingInitPerPay = (livingPerPayNom[0] || 0) / (useReal ? Math.pow(1 + inflPct/100, 0) : 1);
+
+        el('lifeInitAnnual').textContent = fmtCur(lifeInitAnnual);
+        el('lifeInitPerPay').textContent = fmtCur(lifeInitPerPay);
+        el('livingInitAnnual').textContent = fmtCur(livingInitAnnual);
+        el('livingInitPerPay').textContent = fmtCur(livingInitPerPay);
+
+        // Life guaranteed total
+        const lifeGuarTotal = lifeAnnuals.slice(0, Math.min(lifeGuarantee, lifeAnnuals.length)).reduce((s,v)=>s+v,0);
+        el('lifeTotalGuaranteed').textContent = fmtCur(lifeGuarTotal);
+        el('guarNote').textContent = lifeGuarantee>0 ? `First ${lifeGuarantee} year${lifeGuarantee===1?'':'s'} (guaranteed)` : 'No guarantee period';
+
+        // Totals over horizon
+        const lifeTotal = lifeAnnuals.reduce((s,v)=>s+v,0);
+        const livingTotal = livingAnnuals.reduce((s,v)=>s+v,0);
+        el('lifeTotalProjection').textContent = fmtCur(lifeTotal);
+        el('livingTotalProjection').textContent = fmtCur(livingTotal);
+        el('lifeProjNote').textContent = `${years}-year ${useReal?'real (inflation-adjusted)':'nominal'} total`;
+        el('livingProjNote').textContent = `${years}-year ${useReal?'real (inflation-adjusted)':'nominal'} total`;
+
+        // Net margin & sustainability pill
+        const margin = ret - draw;
+        const marginTile = document.getElementById('netMarginTile');
+let msg = '';
+if (margin > 1){ msg = 'Likely sustainable'; }
+else if (margin < -1){ msg = 'Unsustainable'; }
+else { msg = 'Borderline'; }
+el('netMargin').textContent = `${margin>=0?'+':''}${margin.toFixed(1)}%`;
+el('sustainMsg').textContent = `${msg} at current margin.`;
+// Capital lasts
+        const lastsEl = el('capitalLasts');
+        const noteEl = el('capitalNote');
+        if (living.monthsToZero){
+          const yrs = Math.floor(living.monthsToZero / 12);
+          const mos = living.monthsToZero % 12;
+          lastsEl.textContent = `${yrs} year${yrs!==1?'s':''} ${mos? mos + ' month'+(mos!==1?'s':'') : ''}`.trim();
+          noteEl.textContent = 'Projection stops at depletion.';
+        } else {
+          lastsEl.textContent = `> ${years} years`;
+          noteEl.textContent = 'No depletion within selected horizon.';
+        }
+
+        // Cross-over analysis (including guarantees vs residual capital)
+        const cross = crossoverYear(lifeAnnuals, living.rows, lifeGuarantee, years);
+        const crossTile = document.getElementById('crossoverTile');
+        const crossPoint = document.getElementById('crossoverPoint');
+        const ruleEl = document.getElementById('ruleOfThumb');
+        crossTile.classList.remove('good-box','amb-box','warn-box');
+        if (cross){
+          const crossAge = age + (cross - 1);
+          crossPoint.textContent = `${cross} year(s) (~age ${crossAge})`;
+          ruleEl.textContent = `Before ~${cross} years → Living; After → Life`;
+          crossTile.classList.add('amb-box');
+        } else {
+          // If never crosses, decide which dominates by end of horizon
+          const livingCumEnd = living.rows.reduce((s,r)=> s + (r.withdrawals||0), 0) + (living.rows.at(-1)?.end || 0);
+          const lifeCumEnd = lifeAnnuals.reduce((s,v)=> s + v, 0);
+          if (lifeCumEnd >= livingCumEnd){
+            crossPoint.textContent = 'No break-even within horizon';
+            ruleEl.textContent = 'Life annuity dominates for all tested years';
+            crossTile.classList.add('good-box');
+          } else {
+            crossPoint.textContent = 'No break-even within horizon';
+            ruleEl.textContent = 'Living annuity dominates for all tested years';
+            crossTile.classList.add('good-box');
+          }
+        }
+
+
+        // Build simple-language explanation under cross-over
+        const explain = document.getElementById('xoverExplain');
+        if (explain){
+          if (cross){
+            const yrsTxt = `${cross}`;
+            const crossAge = age + (cross - 1);
+            explain.textContent = `If you were to pass away within about ${yrsTxt} year(s) (around age ${crossAge}), a Living Annuity would likely leave more for beneficiaries because any remaining capital is paid to them. If you live longer than ~${yrsTxt} years, a Life Annuity typically delivers more total value because it keeps paying for life (and is protected by the guarantee period).`;
+          } else {
+            // Determine who dominates for all years and explain
+            const livingCumEnd = living.rows.reduce((s,r)=> s + (r.withdrawals||0), 0) + (living.rows.at(-1)?.end || 0);
+            const lifeCumEnd = lifeAnnuals.reduce((s,v)=> s + v, 0);
+            if (lifeCumEnd >= livingCumEnd){
+              explain.textContent = 'Within the selected time horizon, the Life Annuity provides more total value at every tested year — it pays for life and is not affected by market returns. The Living Annuity never catches up on a total-value basis here.';
+            } else {
+              explain.textContent = 'Within the selected time horizon, the Living Annuity provides more total value at every tested year — mainly due to the remaining capital that can be left to beneficiaries. The Life Annuity never catches up here.';
+            }
+          }
+        }
+
+        // Which pays more cumulatively?
+let better = 'Tie';
+        if (lifeTotal > livingTotal) better = 'Life annuity';
+        else if (livingTotal > lifeTotal) better = 'Living annuity';
+        el('whichBetter').textContent = `${better}`;
+
+        // Highlight the better option tile in green
+        const betterTile = document.getElementById('betterTile');
+        betterTile.classList.remove('good-box','amb-box','warn-box');
+        if (better === 'Life annuity' || better === 'Living annuity'){
+          betterTile.classList.add('good-box');
+        }
+
+
+        // Mode pill
+        const pill = el('modePill');
+        pill.textContent = useReal ? 'Real (inflation-adjusted)' : 'Nominal';
+        pill.className = 'pill ' + (useReal ? 'good' : 'amb');
+
+        // Render yearly table
+        renderTable(years, age, freq, lifeAnnuals, lifePerPayNom, living.rows);
+
+        // Chart
+        renderChart(years, lifeAnnuals, livingAnnuals);
+
+        // Build Summary Report
+        const rep = document.getElementById('summaryReport');
+        if (rep){
+          const betterTxt = better;
+          const cross = (typeof cross === 'undefined') ? null : cross; // ensure in scope
+          let crossLine = '';
+          if (typeof cross !== 'undefined' && cross){
+            const crossAge = age + (cross - 1);
+            crossLine = `If death occurs within about ${cross} year(s) (~age ${crossAge}), the Living Annuity would likely leave more to beneficiaries (residual capital). If life extends beyond ~${cross} years, the Life Annuity typically delivers more total value due to lifetime income and the guarantee.`;
+          } else {
+            crossLine = `Within the selected horizon, ${betterTxt} delivers more total value at every tested year.`;
+          }
+          rep.innerHTML = `
+            <h4>Summary Report</h4>
+            <p><strong>Initial monthly income</strong> — Life: ${fmtCur(lifeInitPerPay)}; Living: ${fmtCur(livingInitPerPay)}.</p>
+            <p><strong>Total payouts over ${years} years</strong> — Life: ${fmtCur(lifeTotal)}; Living: ${fmtCur(livingTotal)}.</p>
+            <p><strong>Living annuity sustainability</strong> — Net margin (return − drawdown): ${el('netMargin').textContent}. ${el('sustainMsg').textContent}</p>
+            <p><strong>Capital lasts (Living)</strong>: ${el('capitalLasts').textContent}. ${el('capitalNote').textContent}</p>
+            <p><strong>Life annuity settings</strong> — Escalation: ${lifeEsc.toFixed(1)}% p.a.; Guarantee: ${lifeGuarantee} year(s).</p>
+            <p>${crossLine}</p>
+            <p><strong>Overall:</strong> Over the selected horizon, <em>${betterTxt}</em> provides the higher cumulative value.</p>
+          `;
+        }
+    
+
+        // Populate split summary mirrors
+        el('lifeInitPerPay_split').textContent = fmtCur(lifeInitPerPay);
+        el('lifeTotalGuaranteed_split').textContent = fmtCur(lifeGuarTotal);
+        el('guarNote_split').textContent = el('guarNote').textContent;
+        el('lifeTotalProjection_split').textContent = fmtCur(lifeTotal);
+
+        el('livingInitPerPay_split').textContent = fmtCur(livingInitPerPay);
+        el('capitalLasts_split').textContent = el('capitalLasts').textContent;
+        el('capitalNote_split').textContent = el('capitalNote').textContent;
+        el('netMargin_split').textContent = el('netMargin').textContent;
+        el('sustainMsg_split').textContent = el('sustainMsg').textContent;
+        el('livingTotalProjection_split').textContent = fmtCur(livingTotal);
+
+        el('whichBetter_split').textContent = `${better}`;
+        const bts = document.getElementById('betterTile_split');
+        bts.classList.remove('good-box','amb-box','warn-box');
+        if (better === 'Life annuity' || better === 'Living annuity'){ bts.classList.add('good-box'); }
+
+      }catch(e){
+        const errBox = el('err');
+        errBox.textContent = 'Something went wrong: ' + (e && e.message ? e.message : e);
+        errBox.style.display = 'block';
+        console.error(e);
+      }
+    }
+
+    function renderTable(years, age, freq, lifeAnnuals, lifePerPayNom, livingRows){
+      const tbody = document.querySelector('#yearTable tbody');
+      tbody.innerHTML = '';
+      const n = Math.max(lifeAnnuals.length, livingRows.length);
+      for (let i=0; i<n; i++){
+        const y = i+1;
+        const lifePerPay = (lifePerPayNom[i] || 0);
+        const lr = livingRows[i] || {begin:0,interest:0,withdrawals:0,end:0,withdrawalsPerPay:0};
+        const tr = document.createElement('tr');
+        if (i < lifeGuarantee) { tr.classList.add('guarantee'); }
+        tr.innerHTML = `
+          <td>${y}</td>
+          <td>${age + i}</td>
+          <td>${fmtCur(lifePerPay)}</td>
+          <td>${fmtCur(lr.withdrawalsPerPay)}</td>
+          <td>${fmtCur(lr.begin)}</td>
+          <td>${fmtCur(lr.interest)}</td>
+          <td>${fmtCur(lr.end)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderChart(years, lifeAnnuals, livingAnnuals){
+      if (typeof Chart === 'undefined') return;
+      const ctx = document.getElementById('incomeChart').getContext('2d');
+      if (incomeChart) { try{ incomeChart.destroy(); }catch(e){} }
+
+      const labels = Array.from({length:years}, (_,i)=> `Year ${i+1}`);
+      incomeChart = new Chart(ctx, {
+        type:'line',
+        data:{
+          labels,
+          datasets:[
+            { label:'Life annuity — annual income', data: lifeAnnuals, borderColor:'#1f3b82', backgroundColor:'rgba(31,59,130,0.1)', fill:false, tension:0.2 },
+            { label:'Living annuity — annual income', data: livingAnnuals, borderColor:'#10bcd6', backgroundColor:'rgba(16,188,214,0.1)', fill:false, tension:0.2 }
+          ]
+        },
+        options:{
+          responsive:true, maintainAspectRatio:false,
+          interaction:{ mode:'index', intersect:false },
+          scales:{ 
+            y:{ ticks:{ callback:(v)=> new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',maximumFractionDigits:0}).format(v) } } 
+          },
+          plugins:{ legend:{ position:'bottom' } }
+        }
+      });
+
+        // Custom legend tint
+        const legend = document.getElementById('legend');
+        if (legend){
+          legend.innerHTML = '<span class="legend-life">Life annuity</span><span class="legend-living">Living annuity</span>';
+        }
+        }
+
+    // Wire up
+    window.addEventListener('DOMContentLoaded', ()=>{
+      // Hide the older summary rows & crossover boxes
+      try {
+        document.querySelectorAll('#results .kpis').forEach(e=> e.classList.add('hide-old'));
+        const xo = document.getElementById('xoverExplain'); if (xo) xo.classList.add('hide-old');
+        const xoTile = document.getElementById('crossoverTile'); if (xoTile) xoTile.classList.add('hide-old');
+        const rule = document.getElementById('ruleOfThumb'); if (rule) { const t = rule.closest('.tile'); if (t) t.classList.add('hide-old'); }
+      } catch(e) {}
+    
+      document.getElementById('dlPdf')?.addEventListener('click', ()=> window.print());
+      document.querySelectorAll('input, select').forEach(i=> i.addEventListener('input', calc));
+
+      const ready = setInterval(()=>{ if (window.Chart){ clearInterval(ready); calc(); } }, 30);
+    });
+  </script>
+<script>
+(function(){
+  const THRESHOLD = 125000;
+
+  function parseRand(val) {
+    if (val == null) return NaN;
+    const s = String(val)
+      .replace(/\u00A0/g, '')
+      .replace(/R/g, '')
+      .replace(/,/g, '')
+      .replace(/\s+/g, '');
+    const m = s.match(/-?\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : NaN;
+  }
+
+  function isLivingAnnuityTable(table){
+    if (!table) return false;
+
+    // 1) Check header keywords for "Living Annuity"
+    const ths = table.querySelectorAll('th');
+    const headerText = Array.from(ths).map(th => th.textContent.toLowerCase()).join(' ');
+    if (/living\s*annuity/.test(headerText)) return true;
+
+    // 2) Check caption
+    if (table.caption && /living\s*annuity/i.test(table.caption.textContent)) return true;
+
+    // 3) Check nearby heading (preceding h2/h3/h4/h5/h6 up to a few nodes back)
+    let prev = table.previousElementSibling;
+    let hops = 0;
+    while (prev && hops < 5){
+      if (/^H[2-6]$/.test(prev.tagName) && /living\s*annuity/i.test(prev.textContent)) return true;
+      prev = prev.previousElementSibling;
+      hops++;
+    }
+
+    return false;
+  }
+
+  function getLivingValueColIdx(table){
+    // Try to locate a column whose header mentions Value/Balance
+    const headerRow = table.tHead ? table.tHead.rows[0] : null;
+    if (headerRow){
+      const cells = Array.from(headerRow.querySelectorAll('th'));
+      for (let i=0;i<cells.length;i++){
+        const t = (cells[i].textContent||'').toLowerCase();
+        if (/(value|balance)/.test(t)) return i;
+      }
+    }
+    // Fallback: choose the last numeric-looking column from first data row
+    const firstDataRow = table.tBodies && table.tBodies[0] ? table.tBodies[0].rows[0] : table.querySelector('tbody tr');
+    if (firstDataRow){
+      const tds = Array.from(firstDataRow.querySelectorAll('td'));
+      let bestIdx = -1;
+      for (let i=0;i<tds.length;i++){
+        const n = parseRand(tds[i].textContent);
+        if (!isNaN(n)) bestIdx = i;
+      }
+      return bestIdx;
+    }
+    return -1;
+  }
+
+  function applyCommutationHighlight(){
+    // Only consider tables that look like the Living Annuity section
+    const tables = Array.from(document.querySelectorAll('table')).filter(isLivingAnnuityTable);
+    tables.forEach(table => {
+      const idx = getLivingValueColIdx(table);
+      if (idx < 0) return;
+
+      // Work only with body rows
+      const rows = table.tBodies && table.tBodies[0]
+        ? Array.from(table.tBodies[0].rows)
+        : Array.from(table.querySelectorAll('tbody tr, tr')).filter(r => r.querySelector('td'));
+
+      rows.forEach(row => {
+        row.classList.remove('commutation-threshold'); // clear any previous mark
+        const cells = row.querySelectorAll('td');
+        if (!cells || !cells[idx]) return;
+        const n = parseRand(cells[idx].textContent);
+        if (!isNaN(n) && n <= THRESHOLD){
+          row.classList.add('commutation-threshold'); // highlight WHOLE ROW but only for Living Annuity table
+        }
+      });
+    });
+  }
+
+  // Initial run
+  if (document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', applyCommutationHighlight);
+  } else {
+    applyCommutationHighlight();
+  }
+
+  // Re-apply on mutations (for recalculations)
+  const root = document.body || document.documentElement;
+  if (root){
+    const mo = new MutationObserver(()=>{
+      if (mo.__pending) return;
+      mo.__pending = true;
+      setTimeout(()=>{ mo.__pending = false; applyCommutationHighlight(); }, 120);
+    });
+    mo.observe(root, { childList: true, subtree: true, characterData: true });
+  }
+
+  // Override any previous global reference with this stricter one
+  window.applyCommutationHighlight = applyCommutationHighlight;
+})();
+</script><script>
+(function(){
+  const THRESHOLD = 125000;
+
+  function parseRand(val) {
+    if (val == null) return NaN;
+    const s = String(val)
+      .replace(/\u00A0/g, '')
+      .replace(/R/g, '')
+      .replace(/,/g, '')
+      .replace(/\s+/g, '');
+    const m = s.match(/-?\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : NaN;
+  }
+
+  function isLivingAnnuityTable(table){
+    if (!table) return false;
+    const ths = table.querySelectorAll('th');
+    const headerText = Array.from(ths).map(th => th.textContent.toLowerCase()).join(' ');
+    if (/living\s*annuity/.test(headerText)) return true;
+    if (table.caption && /living\s*annuity/i.test(table.caption.textContent)) return true;
+    let prev = table.previousElementSibling, hops = 0;
+    while (prev && hops < 8){ // search a bit further back
+      if (/^H[2-6]$/.test(prev.tagName) && /living\s*annuity/i.test(prev.textContent)) return true;
+      prev = prev.previousElementSibling; hops++;
+    }
+    return false;
+  }
+
+  function getLivingValueColIdx(table){
+    const headerRow = table.tHead ? table.tHead.rows[0] : null;
+    if (headerRow){
+      const cells = Array.from(headerRow.querySelectorAll('th'));
+      for (let i=0;i<cells.length;i++){
+        const t = (cells[i].textContent||'').toLowerCase();
+        if (/(value|balance)/.test(t)) return i;
+      }
+    }
+    const firstDataRow = table.tBodies && table.tBodies[0] ? table.tBodies[0].rows[0] : table.querySelector('tbody tr');
+    if (firstDataRow){
+      const tds = Array.from(firstDataRow.querySelectorAll('td'));
+      let bestIdx = -1;
+      for (let i=0;i<tds.length;i++){
+        const n = parseRand(tds[i].textContent);
+        if (!isNaN(n)) bestIdx = i;
+      }
+      return bestIdx;
+    }
+    return -1;
+  }
+
+  // Number of FULL years before first drop BELOW threshold
+  function computeFullYearsBeforeDrop(){
+    const tables = Array.from(document.querySelectorAll('table')).filter(isLivingAnnuityTable);
+    let fullYears = null;
+    tables.forEach(table => {
+      const idx = getLivingValueColIdx(table);
+      if (idx < 0) return;
+      const rows = table.tBodies && table.tBodies[0]
+        ? Array.from(table.tBodies[0].rows)
+        : Array.from(table.querySelectorAll('tbody tr, tr')).filter(r => r.querySelector('td'));
+      for (let i=0;i<rows.length;i++){
+        const cells = rows[i].querySelectorAll('td');
+        if (!cells || !cells[idx]) continue;
+        const n = parseRand(cells[idx].textContent);
+        if (!isNaN(n) && n < THRESHOLD){
+          fullYears = i; // 0-based index equals years completed
+          break;
+        }
+      }
+    });
+    return fullYears;
+  }
+
+  // Helper to find the container for "Capital lasts" and replace any 'xx years' string
+  function findCapitalLastsContainer(){
+    const nodes = Array.from(document.querySelectorAll('body *')).filter(el => {
+      return el.childNodes && Array.from(el.childNodes).some(n => n.nodeType === 3 && /capital\s+lasts/i.test(n.textContent||''));
+    });
+    if (!nodes.length) return null;
+    // usually the label element itself
+    let ref = nodes[0];
+    // climb up to find a reasonable block container
+    for (let up=0; up<3 && ref && ref.parentElement; up++){
+      if (/(card|panel|metric|summary|box|tile)/i.test(ref.parentElement.className||"")) return ref.parentElement;
+      ref = ref.parentElement;
+    }
+    return nodes[0].parentElement || nodes[0];
+  }
+
+  function replaceYearsText(container, newText){
+    if (!container) return false;
+    // Try common numeric holders first
+    let numberEl = container.querySelector('strong, b, .value, .metric, .years, .big, .stat, h1, h2, h3');
+    if (numberEl){
+      numberEl.textContent = newText;
+      return true;
+    }
+    // Fallback: find any element containing 'years' and replace its text entirely
+    const yearEl = Array.from(container.querySelectorAll('*')).find(el => /\byears?\b/i.test(el.textContent||''));
+    if (yearEl){
+      yearEl.textContent = newText;
+      return true;
+    }
+    // Ultimate fallback: append our own
+    const span = document.createElement('strong');
+    span.textContent = newText;
+    container.appendChild(span);
+    return true;
+  }
+
+  function removeNoDepletionLine(container){
+    if (!container) return;
+    const target = Array.from(container.querySelectorAll('*')).find(el => /no depletion/i.test(el.textContent||''));
+    if (target){ target.textContent = ''; }
+  }
+
+  function ensureHint(container, text){
+    if (!container) return;
+    let hint = container.querySelector('.commutation-hint');
+    if (!hint){
+      hint = document.createElement('div');
+      hint.className = 'commutation-hint';
+      hint.style.fontSize = '0.85rem';
+      hint.style.opacity = '0.85';
+      container.insertBefore(hint, container.firstChild); // show above the number
+    }
+    hint.textContent = text;
+  }
+
+  function updateCapitalLasts(){
+    const years = computeFullYearsBeforeDrop();
+    const container = findCapitalLastsContainer();
+    if (!container) return;
+
+    if (years != null){
+      replaceYearsText(container, `${years} years`);
+      ensureHint(container, 'To < R125,000 (commutation threshold)');
+      removeNoDepletionLine(container);
+    } else {
+      // Never below threshold in horizon: keep existing number, ensure hint clarifies
+      ensureHint(container, 'No drop below R125,000 within selected horizon');
+    }
+  }
+
+  function ready(fn){
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
+    else fn();
+  }
+  ready(updateCapitalLasts);
+
+  const root = document.body || document.documentElement;
+  if (root){
+    const mo = new MutationObserver(()=>{
+      if (mo.__pending3) return;
+      mo.__pending3 = true;
+      setTimeout(()=>{ mo.__pending3 = false; updateCapitalLasts(); }, 160);
+    });
+    mo.observe(root, { childList: true, subtree: true, characterData: true });
+  }
+
+  window.updateCapitalLastsTo125k = updateCapitalLasts;
+})();
+</script><script>
+(function(){
+  // --- Real/Nominal switching for "Yearly Annuity Figures" tables ---
+
+  function parseNumber(text){
+    if (text == null) return NaN;
+    const s = String(text).replace(/\u00A0/g,'').replace(/R/g,'').replace(/,/g,'').replace(/\s+/g,'');
+    const m = s.match(/-?\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : NaN;
+  }
+
+  function formatRand(n){
+    if (!isFinite(n)) return '';
+    // Round to 2 decimals, add thousands sep, prefix R
+    const parts = n.toFixed(2).split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return 'R ' + parts.join('.');
+  }
+
+  function isYearlyTable(table){
+    if (!table) return false;
+    // Match likely labels in headers
+    const thText = Array.from(table.querySelectorAll('th')).map(t=>t.textContent.toLowerCase()).join(' ');
+    if (/(year|age)/.test(thText) && /(income|payout|drawdown|value|balance|life|living|annuity)/.test(thText)) return true;
+    // Nearby heading
+    let prev = table.previousElementSibling, hops = 0;
+    while(prev && hops < 5){
+      if (/^H[2-6]$/.test(prev.tagName) && /yearly.*annuity.*figures/i.test(prev.textContent)) return true;
+      prev = prev.previousElementSibling; hops++;
+    }
+    return false;
+  }
+
+  function cacheNominalIfNeeded(table){
+    const rows = table.tBodies && table.tBodies[0] ? Array.from(table.tBodies[0].rows) : Array.from(table.querySelectorAll('tbody tr'));
+    rows.forEach((row, rIdx) => {
+      const cells = Array.from(row.querySelectorAll('td'));
+      cells.forEach((td, cIdx) => {
+        const txt = td.getAttribute('data-nominal-text');
+        if (txt == null){
+          td.setAttribute('data-nominal-text', td.textContent);
+        }
+        if (!td.hasAttribute('data-nominal')){
+          const n = parseNumber(td.textContent);
+          if (!isNaN(n)){
+            td.setAttribute('data-nominal', n.toString());
+          }
+        }
+      });
+    });
+  }
+
+  function getInflationAssumption(){
+    // Try common selectors
+    const candidates = [
+      '#inflation', '[name*=inflation]', 'input[type=number][id*=inflation]', 'input[type=range][id*=inflation]',
+      'input[type=checkbox][id*=inflation]', 'input[type=checkbox][name*=inflation]'
+    ];
+    for (const sel of candidates){
+      const el = document.querySelector(sel);
+      if (el) return el;
+    }
+    // Heuristic: find a label containing "inflation" and take the first input in the same section
+    const labels = Array.from(document.querySelectorAll('label')).filter(l => /inflation/i.test(l.textContent));
+    if (labels.length){
+      const section = labels[0].closest('section, .card, .panel, .box, form, .grid') || document.body;
+      const input = section.querySelector('input');
+      if (input) return input;
+    }
+    return null;
+  }
+
+  function getInflationRate(){
+    // Expect a number input (%) somewhere near label 'Inflation'
+    const percentInput = Array.from(document.querySelectorAll('input[type=number], input[type=range]'))
+      .find(el => /inflation/i.test(el.id||'') || /inflation/i.test(el.name||'') || (el.closest('label') && /inflation/i.test(el.closest('label').textContent)));
+    if (percentInput){
+      const v = parseFloat(percentInput.value);
+      if (isFinite(v)) return v/100;
+    }
+    // Fallback to a data attribute somewhere
+    const any = document.querySelector('[data-inflation]');
+    if (any){
+      const v = parseFloat(any.getAttribute('data-inflation'));
+      if (isFinite(v)) return v;
+    }
+    return 0;
+  }
+
+  function isInflationToggleOn(){
+    // Look for a checkbox switch controlling "Real terms" / "Inflation"
+    const cb = Array.from(document.querySelectorAll('input[type=checkbox]'))
+      .find(el => /inflation|real|today/i.test(el.id||'') || /inflation|real|today/i.test(el.name||'') || (el.closest('label') && /inflation|real|today/i.test(el.closest('label').textContent)));
+    return cb ? !!cb.checked : false;
+  }
+
+  function applyRealToYearlyTables(){
+    const tables = Array.from(document.querySelectorAll('table')).filter(isYearlyTable);
+    const realMode = isInflationToggleOn();
+    const infl = getInflationRate();
+    tables.forEach(table => {
+      cacheNominalIfNeeded(table);
+      const tbody = table.tBodies && table.tBodies[0] ? table.tBodies[0] : table.querySelector('tbody');
+      const rows = tbody ? Array.from(tbody.rows) : [];
+      rows.forEach((row, rIdx) => {
+        const t = rIdx; // year index starting at 0
+        const factor = Math.pow(1+infl, t);
+        const tds = Array.from(row.querySelectorAll('td'));
+        tds.forEach((td, cIdx) => {
+          const nominal = parseFloat(td.getAttribute('data-nominal'));
+          if (!isFinite(nominal)){
+            // Non-numeric cells (like Year/Age) -> leave as-is
+            return;
+          }
+          if (realMode){
+            const real = nominal / (factor || 1);
+            td.textContent = formatRand(real);
+          } else {
+            // restore cached nominal text if we have it; else reformat number
+            const txt = td.getAttribute('data-nominal-text');
+            td.textContent = txt != null ? txt : formatRand(nominal);
+          }
+        });
+      });
+    });
+  }
+
+  // Hook up listeners to inflation inputs/toggles
+  function wireInflationListeners(){
+    const inputs = Array.from(document.querySelectorAll('input'));
+    inputs.forEach(el => {
+      if (/(inflation|real|today)/i.test(el.id||'') || (el.closest('label') && /inflation|real|today/i.test(el.closest('label').textContent)) || /inflation/i.test(el.name||'')){
+        ['change','input','keyup','click'].forEach(evt => el.addEventListener(evt, applyRealToYearlyTables));
+      }
+    });
+  }
+
+  // Run initially, on DOM ready
+  function ready(fn){ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+  ready(()=>{
+    applyRealToYearlyTables();
+    wireInflationListeners();
+  });
+
+  // Also respond to dynamic recalculations
+  const root = document.body || document.documentElement;
+  if (root){
+    const mo = new MutationObserver(()=>{
+      if (mo.__pendingReal) return;
+      mo.__pendingReal = true;
+      setTimeout(()=>{ mo.__pendingReal = false; applyRealToYearlyTables(); }, 120);
+    });
+    mo.observe(root, { childList: true, subtree: true, characterData: true });
+  }
+
+  // Expose manual control if needed
+  window.setYearlyTableRealMode = function(on){
+    const fake = document.createElement('input');
+    fake.type = 'checkbox';
+    fake.checked = !!on;
+    document.body.appendChild(fake);
+    applyRealToYearlyTables();
+    document.body.removeChild(fake);
+  };
+})();
+</script></body>
+</html>
